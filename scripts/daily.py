@@ -10,6 +10,8 @@ now = datetime.datetime.now(TZ)
 day = os.environ.get("DAY") or now.date().isoformat()
 force = os.environ.get("FORCE") == "1"
 early = os.environ.get("EARLY") == "1"   # 16:00'dan önceki kontroller: yalnız herkes oynadıysa paylaş
+lastcall = os.environ.get("LASTCALL") == "1"   # 15:30 son çağrı: oynamayan herkesi etiketle
+if lastcall: early = True
 ROSTER_DAYS = 7
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 png = os.path.join(root, "boards", f"{day}.png")
@@ -34,14 +36,18 @@ while True:
     texts += [m.get("text", "") for m in d.get("messages", [])]
     cursor = (d.get("response_metadata") or {}).get("next_cursor")
     if not cursor: break
-def nudge(whos, names_by_day):
-    """1 ya da 2 kişi kaldıysa kanalda (her durum için günde bir kez) etiketle."""
+def nudge(whos, names_by_day, last=False):
+    """1 ya da 2 kişi kaldıysa (ya da 15:30 son çağrıda) kanalda, her durum için günde bir kez etiketle."""
     whos = sorted(whos)
-    marker = os.path.join(root, "nudges", f"{day}.txt" if len(whos) == 1 else f"{day}-{len(whos)}.txt")
+    name = f"{day}-last.txt" if last else (f"{day}.txt" if len(whos) == 1 else f"{day}-{len(whos)}.txt")
+    marker = os.path.join(root, "nudges", name)
     if os.path.exists(marker): return
     ids = json.load(open(os.path.join(root, "players.json"), encoding="utf-8"))
     mentions = [f"<@{ids[w]}>" if ids.get(w) else w.title() for w in whos]
-    text = f"{mentions[0]} tek sen kaldın! ⏳" if len(whos) == 1 else f"{mentions[0]} ve {mentions[1]}, son ikisi sizsiniz! ⏳"
+    if last:
+        text = " ".join(mentions) + " son 30 dakika! ⏳ Sonuçlar 16:00'da açıklanıyor."
+    else:
+        text = f"{mentions[0]} tek sen kaldın! ⏳" if len(whos) == 1 else f"{mentions[0]} ve {mentions[1]}, son ikisi sizsiniz! ⏳"
     who = ", ".join(whos)
     payload = {"text": text}
     chan = os.environ.get("RESULT_CHANNEL"); sent = False
@@ -102,6 +108,9 @@ if early:
     if absent: print("İzinli:", sorted(absent))
     missing = roster - today_names - absent
     print(f"Bugün oynayan {len(today_names)}/{len(roster)}; bekleniyor: {sorted(missing)}")
+    if lastcall:
+        if missing and len(roster) > len(missing): nudge(missing, names_by_day, last=True)
+        print("Son çağrı tamam."); sys.exit(0)
     if len(missing) in (1, 2) and len(roster) > len(missing):
         nudge(missing, names_by_day)
     if len(roster) < 2 or missing:

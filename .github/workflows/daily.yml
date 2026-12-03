@@ -6,6 +6,7 @@ on:
       day: { description: "Gün (YYYY-MM-DD, boş = bugün)", required: false }
       force: { description: "Aynı gün tekrar paylaş (1)", required: false }
       early: { description: "Sadece herkes bitirdiyse paylaş (1) — dış zamanlayıcı için", required: false }
+      lastcall: { description: "15:30 son çağrı: oynamayanları etiketle (1)", required: false }
 permissions:
   contents: write
 concurrency: { group: daily, cancel-in-progress: false }
@@ -26,3 +27,4 @@ jobs:
           DAY: ${{ inputs.day }}
           FORCE: ${{ inputs.force }}
           EARLY: ${{ inputs.early }}
+          LASTCALL: ${{ inputs.lastcall }}
