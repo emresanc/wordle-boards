@@ -86,7 +86,7 @@ if early:
     for m in msgs:
         mm = re.match(r"\s*izinli\s*[:\-]?\s*(.+)", m.get("text", ""), re.I)
         if not mm: continue
-        body = mm.group(1)
+        body = re.split(r"\*?sent using\*?|<@|\n", mm.group(1), flags=re.I)[0]   # Claude/uygulama imzasını at
         sent = datetime.datetime.fromtimestamp(float(m.get("ts", 0)), TZ).date().isoformat()
         dm = re.search(r"(\d{4}-\d{2}-\d{2})", body)
         until = dm.group(1) if dm else sent
