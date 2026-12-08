@@ -49,6 +49,14 @@ def nudge(whos, names_by_day, last=False):
     else:
         text = f"{mentions[0]} tek sen kaldın! ⏳" if len(whos) == 1 else f"{mentions[0]} ve {mentions[1]}, son ikisi sizsiniz! ⏳"
     who = ", ".join(whos)
+    # Önce işareti repoya yaz (aynı anda çalışan başka bir koşu varsa o kazanır, biz atmayız)
+    subprocess.run(["git", "-C", root, "pull", "-q", "--rebase"], check=False)
+    if os.path.exists(marker): return
+    os.makedirs(os.path.dirname(marker), exist_ok=True); open(marker, "w").write(who + "\n")
+    for a in (["config", "user.name", "Kelime Masters Bot"], ["config", "user.email", "actions@users.noreply.github.com"], ["add", marker], ["commit", "-qm", f"{day} dürtme"]):
+        subprocess.run(["git", "-C", root, *a], check=True)
+    if subprocess.run(["git", "-C", root, "push", "-q"]).returncode != 0:
+        print("Başka bir koşu zaten dürttü, atlanıyor."); return
     payload = {"text": text}
     chan = os.environ.get("RESULT_CHANNEL"); sent = False
     if chan:
@@ -61,9 +69,6 @@ def nudge(whos, names_by_day, last=False):
     if not sent:
         req = urllib.request.Request(os.environ["WEBHOOK_URL"], data=json.dumps(payload, ensure_ascii=False).encode(), headers={"Content-Type": "application/json"})
         urllib.request.urlopen(req, timeout=30).read()
-    os.makedirs(os.path.dirname(marker), exist_ok=True); open(marker, "w").write(who + "\n")
-    for a in (["config", "user.name", "Kelime Masters Bot"], ["config", "user.email", "actions@users.noreply.github.com"], ["add", marker], ["commit", "-m", f"{day} dürtme"], ["push"]):
-        subprocess.run(["git", "-C", root, *a], check=True)
     print("Dürtüldü:", who)
 
 
