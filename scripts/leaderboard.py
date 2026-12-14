@@ -29,6 +29,8 @@ def stats(text, today):
                 p["solved"] += 1; p["tries"] += len(r["w"]); p["ms"] += r["ms"]
                 if i == 0: p["wins"] += 1
     rows = list(P.values())
+    left = set(json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "left.json"), encoding="utf-8")))
+    rows = [p for p in rows if p["name"].lower() not in left]   # ayrılanlar tabloda görünmez
     for p in rows: p["rate"] = p["wins"] / p["played"]
     rows.sort(key=lambda p: (-p["rate"], -p["wins"],
                              p["tries"] / p["solved"] if p["solved"] else 99,

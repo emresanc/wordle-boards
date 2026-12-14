@@ -85,6 +85,8 @@ if early:
     since = (day_start - datetime.timedelta(days=ROSTER_DAYS)).date().isoformat()
     since = max(since, "2026-11-18")   # öncesi test günleri
     roster = set().union(*[v for d, v in names_by_day.items() if d != day and d >= since] or [set()]) | today_names
+    left = set(json.load(open(os.path.join(root, "left.json"), encoding="utf-8")))   # şirketten ayrılanlar beklenmez
+    roster -= left
     # İzinliler: #wordle-raw'a "izinli: İsim" (sadece o gün) ya da
     # "izinli: İsim 2026-11-27" (o tarih dahil o tarihe kadar) yazılırsa beklenmez
     absent = set()
